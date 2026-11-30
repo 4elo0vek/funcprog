@@ -13,23 +13,32 @@ STUDENTS = (
 MAP = lambda f: lambda xs: map(f, xs)
 FILTER = lambda p: lambda xs: filter(p, xs)
 FOLD = lambda f: lambda init: lambda xs: reduce(lambda acc, x: f(acc)(x), xs, init)
+COMPOSE = lambda f: lambda g: lambda x: f(g(x))
 
-# уровень 1
-GRADE_LINES = MAP(lambda student: f"Имя: {student['name']}, Оценка: {student['grade']}")
+# f(x1)(x2)(x3)
+LINES1 = lambda label: lambda field: lambda students: MAP(
+    lambda student: f"Имя: {student['name']}, {label}: {student[field]}"
+)(students)
 
-# уровень 2
-ABOVE_FOUR = FILTER(lambda student: student["grade"] > 4.0)
+ABOVE = lambda field: lambda threshold: lambda students: FILTER(
+    lambda student: student[field] > threshold
+)(students)
 
-# уровень 3
 MEAN = lambda total: lambda count: total / count if count else None
-ADD_AGE = lambda totals: lambda student: (totals[0] + student["age"], totals[1] + 1)
+ADD = lambda field: lambda totals: lambda student: (totals[0] + student[field], totals[1] + 1)
 APPLY_PAIR = lambda f: lambda pair: f(pair[0])(pair[1])
 
-AVERAGE_AGE_ABOVE_FOUR = lambda students: lambda: APPLY_PAIR(MEAN)(
-    FOLD(ADD_AGE)((0, 0))(ABOVE_FOUR(students))
+AVERAGE = lambda field: lambda select: lambda students: APPLY_PAIR(MEAN)(
+    FOLD(ADD(field))((0, 0))(select(students))
 )
 
+# x = f(x1)(x2)
+GRADE_LINES = LINES1("Оценка")("grade")
+ABOVE_FOUR = ABOVE("grade")(4.0)
+ABOVE_FOUR_LINES = COMPOSE(GRADE_LINES)(ABOVE_FOUR)
+AVERAGE_AGE_ABOVE_FOUR = AVERAGE("age")(ABOVE_FOUR)
 
+# x(x3)
 print("Уровень 1. Все студенты", *GRADE_LINES(STUDENTS), sep="\n")
-print("\nУровень 2. Оценка выше 4.0", *GRADE_LINES(ABOVE_FOUR(STUDENTS)), sep="\n")
-print("\nУровень 3. Средний возраст отобранных студентов", AVERAGE_AGE_ABOVE_FOUR(STUDENTS)(), sep="\n")
+print("\nУровень 2. Оценка выше 4.0", *ABOVE_FOUR_LINES(STUDENTS), sep="\n")
+print("\nУровень 3. Средний возраст отобранных студентов", AVERAGE_AGE_ABOVE_FOUR(STUDENTS), sep="\n")

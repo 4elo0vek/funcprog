@@ -1,7 +1,4 @@
-# /// script
-# dependencies = ["toolz==1.2.0"]
-# ///
-from toolz.curried import cons, filter, map, merge_with, reduce
+from functools import reduce
 
 
 STUDENTS = (
@@ -12,38 +9,27 @@ STUDENTS = (
     {"name": "Дмитрий", "age": 23, "grade": 3.5},
 )
 
+# каррированные обёртки над встроенными функциями
+MAP = lambda f: lambda xs: map(f, xs)
+FILTER = lambda p: lambda xs: filter(p, xs)
+FOLD = lambda f: lambda init: lambda xs: reduce(lambda acc, x: f(acc)(x), xs, init)
+
 # уровень 1
-GRADE_LINES = map(
-    lambda student: f"Имя: {student['name']}, Оценка: {student['grade']}"
-)
+GRADE_LINES = MAP(lambda student: f"Имя: {student['name']}, Оценка: {student['grade']}")
 
 # уровень 2
-ABOVE_FOUR = filter(lambda student: student["grade"] > 4.0)
+ABOVE_FOUR = FILTER(lambda student: student["grade"] > 4.0)
 
 # уровень 3
-# Каждый студент добавляет свой возраст к сумме и единицу к количеству.
-AGE_COUNTS = map(lambda student: {"total": student["age"], "count": 1})
 MEAN = lambda total: lambda count: total / count if count else None
+ADD_AGE = lambda totals: lambda student: (totals[0] + student["age"], totals[1] + 1)
+APPLY_PAIR = lambda f: lambda pair: f(pair[0])(pair[1])
 
-# cons ставит нулевые суммы в начало. merge_with(sum) складывает одноимённые поля.
-AGE_TOTALS = lambda students: reduce(merge_with(sum))(
-    cons({"total": 0, "count": 0})(AGE_COUNTS(students))
+AVERAGE_AGE_ABOVE_FOUR = lambda students: lambda: APPLY_PAIR(MEAN)(
+    FOLD(ADD_AGE)((0, 0))(ABOVE_FOUR(students))
 )
 
-# Только вызов второй лямбды запускает reduce и чтение отобранных записей.
-AVERAGE_AGE_ABOVE_FOUR = lambda students: lambda: (
-    lambda totals: MEAN(totals["total"])(totals["count"])
-)(AGE_TOTALS(ABOVE_FOUR(students)))
 
-
-def main():
-    print("Уровень 1. Все студенты")
-    print("\n".join(GRADE_LINES(STUDENTS)))
-    print("\nУровень 2. Оценка выше 4.0")
-    print("\n".join(GRADE_LINES(ABOVE_FOUR(STUDENTS))))
-    print("\nУровень 3. Средний возраст отобранных студентов")
-    print(AVERAGE_AGE_ABOVE_FOUR(STUDENTS)())
-
-
-if __name__ == "__main__":
-    main()
+print("Уровень 1. Все студенты", *GRADE_LINES(STUDENTS), sep="\n")
+print("\nУровень 2. Оценка выше 4.0", *GRADE_LINES(ABOVE_FOUR(STUDENTS)), sep="\n")
+print("\nУровень 3. Средний возраст отобранных студентов", AVERAGE_AGE_ABOVE_FOUR(STUDENTS)(), sep="\n")

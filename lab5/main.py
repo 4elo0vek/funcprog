@@ -1,3 +1,4 @@
+import sys
 from functools import reduce
 
 
@@ -32,6 +33,9 @@ AVERAGE = lambda field: lambda select: lambda students: APPLY_PAIR(MEAN)(
     FOLD(ADD(field))((0, 0))(select(students))
 )
 
+# потоковый вывод
+PRINT_LINES = lambda lines: sys.stdout.writelines(MAP(lambda line: line + "\n")(lines))
+
 # x = f(x1)(x2)
 GRADE_LINES = LINES1("Оценка")("grade")
 ABOVE_FOUR = ABOVE("grade")(4.0)
@@ -39,6 +43,8 @@ ABOVE_FOUR_LINES = COMPOSE(GRADE_LINES)(ABOVE_FOUR)
 AVERAGE_AGE_ABOVE_FOUR = AVERAGE("age")(ABOVE_FOUR)
 
 # x(x3)
-print("Уровень 1. Все студенты", *GRADE_LINES(STUDENTS), sep="\n")
-print("\nУровень 2. Оценка выше 4.0", *ABOVE_FOUR_LINES(STUDENTS), sep="\n")
+print("Уровень 1. Все студенты")
+PRINT_LINES(GRADE_LINES(STUDENTS))
+print("\nУровень 2. Оценка выше 4.0")
+PRINT_LINES(ABOVE_FOUR_LINES(STUDENTS))
 print("\nУровень 3. Средний возраст отобранных студентов", AVERAGE_AGE_ABOVE_FOUR(STUDENTS), sep="\n")
